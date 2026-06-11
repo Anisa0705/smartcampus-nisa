@@ -1,0 +1,17 @@
+{
+  "name": "My Smart Campus - Anisa",
+  "short_name": "SmartCampus",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fce4ec",
+  "theme_color": "#d81b60",
+  "description": "Aplikasi Sistem Informasi Akademik SPA",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2941/2941658.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

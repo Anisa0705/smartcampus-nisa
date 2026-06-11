@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Smart Campus</title>
+    
+    <!-- PWA Link -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#d81b60">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2941/2941658.png">
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Base & Layar Responsive */
+        body { margin: 0; padding: 0; font-family: 'Nunito', sans-serif; background-color: #fce4ec; display: flex; justify-content: center; align-items: center; min-height: 100vh; transition: 0.3s; }
+        .mobile-app { width: 100%; height: 100vh; background-color: #fffafb; position: relative; overflow: hidden; transition: 0.3s; }
+        @media (min-width: 600px) { .mobile-app { max-width: 600px; height: 90vh; border-radius: 30px; border: 8px solid #f8bbd0; box-shadow: 0 10px 30px rgba(240, 98, 146, 0.2); } }
+
+        /* Splash Screen */
+        .splash-screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(135deg, #ff80ab 0%, #f48fb1 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; z-index: 40; }
+        .splash-screen i { font-size: 60px; margin-bottom: 20px; }
+        .splash-screen h1 { font-size: 28px; font-weight: 800; margin: 0; }
+
+        /* SPA & Animasi */
+        .page-container { padding: 30px 20px 90px 20px; height: 100%; box-sizing: border-box; overflow-y: auto; display: none; }
+        .page-container.active { display: block; animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .page-title { color: #d81b60; font-size: 24px; border-bottom: 2px dashed #f8bbd0; padding-bottom: 10px; margin-bottom: 20px; }
+
+        /* Toast Notification */
+        .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #d81b60; color: white; padding: 10px 20px; border-radius: 20px; font-size: 14px; font-weight: bold; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 100; box-shadow: 0 4px 10px rgba(216, 27, 96, 0.3); }
+        .toast.show { opacity: 1; }
+
+        /* Dashboard */
+        .user-greeting { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .user-greeting h2 { margin: 0; color: #d81b60; font-size: 22px; }
+        .user-greeting p { margin: 0; color: #f06292; font-size: 14px; }
+        .avatar { width: 50px; height: 50px; background-color: #f8bbd0; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-size: 24px; border: 2px solid #f06292; }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; }
+        .menu-card { background: white; padding: 20px; border-radius: 20px; text-align: center; border: 1px solid #fce4ec; box-shadow: 0 4px 8px rgba(255, 182, 193, 0.15); cursor: pointer; transition: transform 0.2s; }
+        .menu-card:hover { transform: translateY(-5px); }
+        .menu-card i { font-size: 30px; color: #f06292; margin-bottom: 10px; }
+        .menu-card span { display: block; color: #ad1457; font-weight: 600; font-size: 14px; }
+
+        /* Jadwal */
+        .day-filter { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 15px; scrollbar-width: none; }
+        .day-filter::-webkit-scrollbar { display: none; }
+        .day-btn { padding: 8px 20px; border-radius: 20px; border: 2px solid #f8bbd0; background: white; color: #f06292; font-weight: bold; cursor: pointer; white-space: nowrap; transition: 0.3s; }
+        .day-btn.active { background: #f06292; color: white; border-color: #f06292; }
+        .jadwal-card { background: white; border-left: 6px solid #f8bbd0; padding: 15px 20px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 3px 10px rgba(240, 98, 146, 0.1); display: flex; justify-content: space-between; align-items: center; transition: 0.3s; }
+        .jadwal-card.today-highlight { border-left-color: #d81b60; background-color: #fff0f5; }
+        .jadwal-info h4 { margin: 0 0 5px 0; color: #ad1457; font-size: 16px; }
+        .jadwal-info p { margin: 0; color: #888; font-size: 13px; }
+        .jadwal-info p i { color: #f06292; margin-right: 5px; }
+        .jadwal-time { background: #fce4ec; color: #d81b60; padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: bold; text-align: center; }
+
+        /* Tugas & Voice Recognition */
+        .progress-box { background: white; padding: 15px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 3px 10px rgba(240, 98, 146, 0.1); border: 1px solid #fce4ec; }
+        .progress-header { display: flex; justify-content: space-between; margin-bottom: 10px; color: #d81b60; font-weight: bold; font-size: 14px; }
+        .progress-track { width: 100%; height: 12px; background-color: #fce4ec; border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #ff80ab, #f06292); width: 0%; transition: width 0.5s ease-in-out; }
+        .add-task-box { display: flex; gap: 8px; margin-bottom: 20px; background: white; padding: 15px; border-radius: 15px; box-shadow: 0 3px 10px rgba(240, 98, 146, 0.1); border: 1px solid #fce4ec; flex-wrap: wrap; }
+        .add-task-box input[type="text"] { flex: 1; min-width: 150px; padding: 10px 15px; border-radius: 10px; border: 1px solid #f8bbd0; outline: none; font-family: inherit; color: #ad1457; background: transparent; }
+        .add-task-box input[type="date"] { padding: 10px; border-radius: 10px; border: 1px solid #f8bbd0; outline: none; font-family: inherit; color: #ad1457; background: transparent; }
+        .btn-action-main { background-color: #f06292; color: white; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-action-main:hover { background-color: #d81b60; }
+        .btn-voice { background-color: #fff0f5; color: #d81b60; border: 1px solid #f8bbd0; padding: 10px 15px; border-radius: 10px; cursor: pointer; transition: 0.3s; }
+        .btn-voice:hover { background-color: #fce4ec; }
+        .mission-card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 3px 10px rgba(240, 98, 146, 0.1); display: flex; justify-content: space-between; align-items: center; border: 1px solid #fce4ec; transition: 0.3s; }
+        .mission-card.completed { background-color: #f9f9f9; opacity: 0.8; border-color: #e0e0e0; }
+        .mission-card.completed h4 { text-decoration: line-through; color: #9e9e9e; }
+        .mission-info h4 { margin: 0 0 8px 0; color: #ad1457; font-size: 15px; }
+        .mission-info p { margin: 0 0 8px 0; color: #f06292; font-size: 12px; font-weight: bold; }
+        .badge { background-color: #e8f5e9; color: #2e7d32; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; border: 1px solid #c8e6c9; }
+        .btn-action-group { display: flex; gap: 8px; }
+        .btn-check { width: 35px; height: 35px; border-radius: 50%; border: none; background-color: #fce4ec; color: #d81b60; font-size: 16px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .mission-card.completed .btn-check { background-color: #e8f5e9; color: #2e7d32; }
+        .btn-delete { width: 35px; height: 35px; border-radius: 50%; border: none; background-color: #ffebee; color: #e53935; font-size: 16px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+
+        /* Profil Lengkap Level 10 */
+        .profile-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 15px rgba(240, 98, 146, 0.1); border: 1px solid #fce4ec; text-align: center; margin-bottom: 20px; }
+        .profile-cover { background: linear-gradient(135deg, #ff80ab, #f06292); height: 120px; width: 100%; }
+        .profile-avatar-wrapper { margin-top: -50px; position: relative; z-index: 1; }
+        .profile-avatar { width: 100px; height: 100px; background-color: #fff; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; color: #f06292; font-size: 50px; border: 5px solid #fff; box-shadow: 0 4px 10px rgba(240, 98, 146, 0.2); background: linear-gradient(135deg, #f8bbd0, #fce4ec); }
+        .profile-info { padding: 15px 20px 25px; }
+        .profile-info h3 { margin: 10px 0 5px; color: #d81b60; font-size: 22px; font-weight: 800; }
+        .profile-info p { margin: 0 0 15px; color: #f06292; font-weight: 600; font-size: 14px; }
+        .profile-bio { background: #fff0f5; padding: 15px; border-radius: 15px; font-size: 13px; color: #ad1457; line-height: 1.6; margin-bottom: 20px; border-left: 4px solid #f06292; text-align: left; }
+        
+        .profile-links { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .btn-link { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 15px; text-decoration: none; font-weight: bold; font-size: 14px; transition: all 0.3s ease; }
+        .btn-link.cv { background-color: #fce4ec; color: #d81b60; border: 2px solid #f8bbd0; }
+        .btn-link.github { background-color: #333; color: white; border: 2px solid #333; }
+        .btn-link.repo { background-color: white; color: #d81b60; border: 2px dashed #f06292; }
+
+        /* Fitur Auto Fetch GitHub */
+        .github-fetch-box { background: #fafafa; border: 1px solid #eee; border-radius: 15px; padding: 15px; margin-top: 15px; text-align: left; }
+        .repo-item { border-bottom: 1px solid #f0f0f0; padding: 10px 0; }
+        .repo-item:last-child { border-bottom: none; }
+        .repo-item a { color: #d81b60; font-weight: bold; text-decoration: none; font-size: 14px; display: block; margin-bottom: 4px; }
+        .repo-item p { color: #888; font-size: 12px; margin: 0; }
+
+        /* Dark Mode Theme */
+        body.dark-mode { background-color: #121212; }
+        body.dark-mode .mobile-app { background-color: #1e1e1e; border-color: #333; }
+        body.dark-mode .page-title, body.dark-mode .user-greeting h2, body.dark-mode .mission-info h4, body.dark-mode .jadwal-info h4 { color: #f48fb1; }
+        body.dark-mode .menu-card, body.dark-mode .jadwal-card, body.dark-mode .mission-card, body.dark-mode .add-task-box, body.dark-mode .progress-box, body.dark-mode .bottom-nav { background-color: #2c2c2c; border-color: #444; }
+        body.dark-mode p, body.dark-mode span { color: #bbb; }
+        body.dark-mode input { color: #fff !important; }
+        .dark-mode-btn { background: #fce4ec; color: #d81b60; padding: 12px 15px; border-radius: 15px; text-align: center; cursor: pointer; margin-top: 20px; font-weight: bold; border: 2px solid #f8bbd0; }
+        body.dark-mode .dark-mode-btn { background: #333; color: white; border-color: #555; }
+        body.dark-mode .profile-card { background-color: #2c2c2c; border-color: #444; }
+        body.dark-mode .profile-bio { background: #3d232c; color: #f48fb1; border-color: #d81b60; }
+        body.dark-mode .btn-link.cv { background-color: #3d232c; border-color: #d81b60; color: #f48fb1; }
+        body.dark-mode .github-fetch-box { background: #222; border-color: #444; }
+
+        /* Bottom Nav */
+        .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; background-color: white; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #fce4ec; border-radius: 25px 25px 0 0; box-shadow: 0 -5px 15px rgba(240, 98, 146, 0.1); z-index: 30; }
+        body.dark-mode .bottom-nav { background-color: #1e1e1e; border-color: #333; }
+        .nav-item { text-align: center; color: #f48fb1; cursor: pointer; flex: 1; padding: 5px 0; }
+        .nav-item.active { color: #d81b60; transform: translateY(-3px); }
+        .nav-item i { font-size: 22px; display: block; margin-bottom: 4px; }
+        .nav-item span { font-size: 10px; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <div class="mobile-app">
+        <!-- SPLASH SCREEN -->
+        <div class="splash-screen" id="splash">
+            <i class="fas fa-graduation-cap"></i>
+            <h1>Smart Campus</h1>
+            <p>Loading your space...</p>
+        </div>
+
+        <!-- TOAST NOTIFICATION -->
+        <div id="toast" class="toast">Notifikasi!</div>
+
+        <div id="app-content" style="display: none; height: 100%;">
+            
+            <!-- DASHBOARD -->
+            <div id="page-dashboard" class="page-container active">
+                <div class="user-greeting">
+                    <div>
+                        <p>Good Morning,</p>
+                        <h2>Anisa Salsabila</h2>
+                    </div>
+                    <div class="avatar"><i class="fas fa-user-graduate"></i></div>
+                </div>
+                
+                <h3 style="color: #ad1457; margin-bottom: 15px;">Menu Akademik</h3>
+                <div class="menu-grid">
+                    <div class="menu-card" onclick="pindahHalaman('page-jadwal')"><i class="fas fa-calendar-alt"></i><span>Jadwal</span></div>
+                    <div class="menu-card" onclick="pindahHalaman('page-tugas')"><i class="fas fa-tasks"></i><span>Tugas</span></div>
+                    <div class="menu-card" onclick="pindahHalaman('page-notifikasi')"><i class="fas fa-bell"></i><span>Notifikasi</span></div>
+                    <div class="menu-card" onclick="pindahHalaman('page-profil')"><i class="fas fa-user"></i><span>Profil</span></div>
+                </div>
+
+                <!-- Fitur 1 Level 10: Theme Customization -->
+                <div class="dark-mode-btn" onclick="toggleDarkMode()">
+                    <i class="fas fa-moon"></i> <span>Ganti Tema Gelap</span>
+                </div>
+            </div>
+
+            <!-- JADWAL -->
+            <div id="page-jadwal" class="page-container">
+                <h2 class="page-title"><i class="fas fa-calendar-check"></i> Jadwal Ujian</h2>
+                <div class="day-filter" id="day-filter-container"></div>
+                <div id="jadwal-container"></div>
+            </div>
+
+            <!-- TUGAS -->
+            <div id="page-tugas" class="page-container">
+                <h2 class="page-title"><i class="fas fa-clipboard-list"></i> Academic Mission</h2>
+                <div class="progress-box">
+                    <div class="progress-header"><span>Penyelesaian Misi</span><span id="progress-text-percent">0%</span></div>
+                    <div class="progress-track"><div class="progress-fill" id="progress-bar-fill"></div></div>
+                </div>
+                
+                <!-- Fitur 2 Level 10: Voice Recognition Input -->
+                <div class="add-task-box">
+                    <input type="text" id="input-task-title" placeholder="Ketik atau pakai mic...">
+                    <button class="btn-voice" onclick="startVoiceRecognition()" title="Gunakan Suara"><i class="fas fa-microphone"></i></button>
+                    <input type="date" id="input-task-date">
+                    <button class="btn-action-main" onclick="tambahTugas()"><i class="fas fa-plus"></i></button>
+                </div>
+                <div id="mission-list-container"></div>
+            </div>
+
+            <!-- NOTIFIKASI -->
+            <div id="page-notifikasi" class="page-container">
+                <h2 class="page-title"><i class="fas fa-bell"></i> Update Kampus</h2>
+                <div id="api-loading" style="text-align: center; margin-top: 30px; color: #f06292;">
+                    <i class="fas fa-spinner fa-spin" style="font-size: 30px;"></i>
+                </div>
+                <div id="api-content" style="display: none;">
+                    <div class="mission-card" style="flex-direction: column; align-items: flex-start; background: linear-gradient(135deg, #fff0f5, #fce4ec); border-left: 6px solid #f06292;">
+                        <h4 style="margin: 0 0 10px 0; color: #ad1457;"><i class="fas fa-quote-left"></i> Motivasi Harian</h4>
+                        <p id="quote-text" style="font-style: italic; color: #d81b60; margin: 0 0 10px 0; font-size: 14px;">"..."</p>
+                        <p id="quote-author" style="font-weight: bold; color: #ad1457; margin: 0; font-size: 12px; align-self: flex-end;">- Author</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROFIL DEVELOPER -->
+            <div id="page-profil" class="page-container">
+                <h2 class="page-title"><i class="fas fa-id-badge"></i> About Developer</h2>
+                
+                <div class="profile-card">
+                    <div class="profile-cover"></div>
+                    <div class="profile-avatar-wrapper">
+                        <div class="profile-avatar"><i class="fas fa-user-graduate"></i></div>
+                    </div>
+                    
+                    <div class="profile-info">
+                        <h3>Anisa Salsabila</h3>
+                        <p><i class="fas fa-graduation-cap"></i> D3 Komputerisasi Akuntansi</p>
+                        
+                        <!-- Area Link Wajib Level 10 -->
+                        <div class="profile-links">
+                            <a href="https://cv-nisa.vercel.app/" target="_blank" class="btn-link cv"><i class="fas fa-globe"></i> Kunjungi CV Online</a>
+                            <a href="https://github.com/Anisa0705" target="_blank" class="btn-link github"><i class="fab fa-github"></i> Profile GitHub</a>
+                            <!-- Ganti link href di bawah ini dengan repo Smart Campus kamu nanti -->
+                            <a href="https://github.com/Anisa0705/smart-campus" target="_blank" class="btn-link repo"><i class="fas fa-folder-open"></i> Repository Project UAS</a>
+                        </div>
+
+                        <!-- Fitur 3 Level 10: GitHub Auto Fetch -->
+                        <div class="github-fetch-box">
+                            <h4 style="margin: 0 0 10px 0; color: #ad1457; border-bottom: 1px dashed #ccc; padding-bottom: 5px;">
+                                <i class="fas fa-code-branch"></i> Auto-Fetch Project Terkini
+                            </h4>
+                            <div id="github-repos-list">
+                                <span style="font-size: 12px; color: #888;">Menarik data dari GitHub...</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- BOTTOM NAV -->
+        <nav class="bottom-nav" id="bottomNav">
+            <div class="nav-item active" data-target="page-dashboard" onclick="pindahHalaman('page-dashboard')"><i class="fas fa-home"></i><span>Home</span></div>
+            <div class="nav-item" data-target="page-jadwal" onclick="pindahHalaman('page-jadwal')"><i class="fas fa-calendar-alt"></i><span>Jadwal</span></div>
+            <div class="nav-item" data-target="page-tugas" onclick="pindahHalaman('page-tugas')"><i class="fas fa-clipboard-list"></i><span>Tugas</span></div>
+            <div class="nav-item" data-target="page-notifikasi" onclick="pindahHalaman('page-notifikasi')"><i class="fas fa-bell"></i><span>Notif</span></div>
+            <div class="nav-item" data-target="page-profil" onclick="pindahHalaman('page-profil')"><i class="fas fa-user"></i><span>Profil</span></div>
+        </nav>
+    </div>
+
+    <script>
+        // === INISIALISASI ===
+        document.addEventListener("DOMContentLoaded", function() {
+            setTimeout(function() {
+                document.getElementById('splash').style.display = 'none';
+                document.getElementById('app-content').style.display = 'block';
+                document.getElementById('bottomNav').style.display = 'flex';
+                
+                initJadwal();
+                initMissions();
+                fetchNotifikasiAPI();
+                fetchGitHubRepos(); // Panggil fetch fitur Level 10
+                
+                // Daftarkan PWA
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.register('./sw.js').catch(err => console.error(err));
+                }
+            }, 1500); 
+        });
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+        }
+
+        // FITUR 1: Theme Customization
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const btnText = document.querySelector('.dark-mode-btn span');
+            const btnIcon = document.querySelector('.dark-mode-btn i');
+            if (document.body.classList.contains('dark-mode')) {
+                btnText.innerText = "Kembali ke Tema Terang"; btnIcon.className = "fas fa-sun"; showToast("Tema Gelap Aktif");
+            } else {
+                btnText.innerText = "Ganti Tema Gelap"; btnIcon.className = "fas fa-moon"; showToast("Tema Terang Aktif");
+            }
+        }
+
+        function pindahHalaman(targetId) {
+            document.querySelectorAll('.page-container').forEach(page => page.classList.remove('active'));
+            document.getElementById(targetId).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            const activeNav = document.querySelector(`.nav-item[data-target="${targetId}"]`);
+            if(activeNav) activeNav.classList.add('active');
+        }
+
+        function fetchNotifikasiAPI() {
+            fetch('https://dummyjson.com/quotes/random')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('api-loading').style.display = 'none';
+                    document.getElementById('api-content').style.display = 'block';
+                    document.getElementById('quote-text').innerText = `"${data.quote}"`;
+                    document.getElementById('quote-author').innerText = `- ${data.author}`;
+                });
+        }
+
+        // FITUR 3: GitHub Auto Fetch
+        function fetchGitHubRepos() {
+            fetch('https://api.github.com/users/Anisa0705/repos?sort=updated&per_page=2')
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById('github-repos-list');
+                    if(data.length === 0) { container.innerHTML = '<p>Belum ada repository.</p>'; return; }
+                    container.innerHTML = '';
+                    data.forEach(repo => {
+                        container.innerHTML += `
+                            <div class="repo-item">
+                                <a href="${repo.html_url}" target="_blank">${repo.name}</a>
+                                <p>${repo.description || 'Tidak ada deskripsi'}</p>
+                            </div>
+                        `;
+                    });
+                })
+                .catch(err => console.log('Fetch Repo Error:', err));
+        }
+
+        // === JADWAL KULIAH ===
+        const dataJadwalJSON = [
+            { hari: "Senin", matkul: "Instalasi Komp (8 Jun)", jam: "18.20 - 20.00", ruang: "Online" },
+            { hari: "Senin", matkul: "SIA (8 Jun)", jam: "20.10 - 21.50", ruang: "Project" },
+            { hari: "Selasa", matkul: "Pemrograman Web Mobile (9 Jun)", jam: "20.10 - 21.50", ruang: "Project" },
+            { hari: "Rabu", matkul: "Pendidikan Agama Islam II (10 Jun)", jam: "18.20 - 20.00", ruang: "Online" },
+            { hari: "Kamis", matkul: "Analisa & Perancangan SI (11 Jun)", jam: "18.20 - 20.00", ruang: "Project" },
+            { hari: "Jumat", matkul: "Pemrograman WEB II (12 Jun)", jam: "18.20 - 20.00", ruang: "Project" }
+        ];
+        const daftarHari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+
+        function initJadwal() {
+            const hariIniIndex = new Date().getDay();
+            let hariIniNama = (hariIniIndex >= 1 && hariIniIndex <= 5) ? daftarHari[hariIniIndex - 1] : "Senin";
+            renderTombolHari(hariIniNama); renderJadwal(hariIniNama, hariIniNama);
+        }
+
+        function renderTombolHari(hariAktif) {
+            const container = document.getElementById('day-filter-container');
+            container.innerHTML = '';
+            daftarHari.forEach(hari => {
+                const btn = document.createElement('button');
+                btn.className = `day-btn ${hari === hariAktif ? 'active' : ''}`; btn.innerText = hari;
+                btn.onclick = function() {
+                    document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const hariIniAsli = (new Date().getDay() >= 1 && new Date().getDay() <= 5) ? daftarHari[new Date().getDay() - 1] : "Senin";
+                    renderJadwal(hari, hariIniAsli);
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderJadwal(hari, hariIni) {
+            const container = document.getElementById('jadwal-container');
+            container.innerHTML = '';
+            const filtered = dataJadwalJSON.filter(item => item.hari === hari);
+            if (filtered.length === 0) { container.innerHTML = `<div style="text-align:center; padding:20px; color:#f06292;">Kosong!</div>`; return; }
+            filtered.forEach(item => {
+                container.innerHTML += `
+                    <div class="jadwal-card ${hari === hariIni ? 'today-highlight' : ''}">
+                        <div class="jadwal-info"><h4>${item.matkul}</h4><p><i class="fas fa-map-marker-alt"></i> ${item.ruang}</p></div>
+                        <div class="jadwal-time">${item.jam}</div>
+                    </div>`;
+            });
+        }
+
+        // === TUGAS & VOICE RECOGNITION ===
+        function initMissions() {
+            if (!localStorage.getItem('smartCampusMissions')) localStorage.setItem('smartCampusMissions', JSON.stringify([])); 
+            renderMissions();
+        }
+
+        // FITUR 2: Voice Recognition
+        function startVoiceRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) { alert("Browser kamu tidak mendukung fitur suara."); return; }
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'id-ID';
+            recognition.start();
+            showToast("Silakan bicara...");
+            
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('input-task-title').value = transcript;
+                showToast("Suara berhasil ditangkap!");
+            };
+        }
+
+        function renderMissions() {
+            const missions = JSON.parse(localStorage.getItem('smartCampusMissions')) || [];
+            const container = document.getElementById('mission-list-container');
+            container.innerHTML = '';
+            let completed = 0;
+            if (missions.length === 0) { container.innerHTML = `<div style="text-align:center; padding:20px; color:#f06292;">Belum ada tugas</div>`; }
+            else {
+                missions.forEach(m => {
+                    if (m.completed) completed++;
+                    container.innerHTML += `
+                        <div class="mission-card ${m.completed ? 'completed' : ''}">
+                            <div class="mission-info">
+                                <h4>${m.title}</h4>
+                                <p><i class="fas fa-clock"></i> ${m.deadline ? m.deadline : 'Tanpa Tenggat'}</p>
+                            </div>
+                            <div class="btn-action-group">
+                                <button class="btn-check" onclick="toggleMission(${m.id})"><i class="fas ${m.completed ? 'fa-undo' : 'fa-check'}"></i></button>
+                                <button class="btn-delete" onclick="hapusTugas(${m.id})"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>`;
+                });
+            }
+            const pct = missions.length === 0 ? 0 : Math.round((completed / missions.length) * 100);
+            document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+            document.getElementById('progress-text-percent').innerText = `${pct}%`;
+        }
+
+        function tambahTugas() {
+            const title = document.getElementById('input-task-title').value;
+            const date = document.getElementById('input-task-date').value;
+            if (title.trim() === '') return;
+            let missions = JSON.parse(localStorage.getItem('smartCampusMissions')) || [];
+            missions.push({ id: Date.now(), title, deadline: date, completed: false });
+            localStorage.setItem('smartCampusMissions', JSON.stringify(missions));
+            document.getElementById('input-task-title').value = '';
+            renderMissions(); showToast("Tugas ditambahkan!"); 
+        }
+
+        function toggleMission(id) {
+            let m = JSON.parse(localStorage.getItem('smartCampusMissions'));
+            const idx = m.findIndex(x => x.id === id);
+            m[idx].completed = !m[idx].completed;
+            localStorage.setItem('smartCampusMissions', JSON.stringify(m));
+            renderMissions();
+        }
+
+        function hapusTugas(id) {
+            let m = JSON.parse(localStorage.getItem('smartCampusMissions')).filter(x => x.id !== id);
+            localStorage.setItem('smartCampusMissions', JSON.stringify(m));
+            renderMissions(); showToast("Tugas dihapus!");
+        }
+    </script>
+</body>
+</html>
